@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyDraftDB — Cloud9 x JetBrains Esports Telemetry & AI Engine</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --panel: #0f1624;
+      --panel-alt: #141d2e;
+      --border: #22304a;
+      --text: #e6eefb;
+      --muted: #8ea1bf;
+      --c9-blue: #00aeef;
+      --jb-violet: #7b61ff;
+      --red: #ff4d6d;
+      --green: #22d3a6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: radial-gradient(circle at 12% 0%, #10243d 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 1.75rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 12, 20, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--c9-blue), var(--jb-violet));
+      display: grid; place-items: center; font-weight: 800; color: #fff;
+      box-shadow: 0 0 18px rgba(0, 174, 239, 0.35);
+    }
+    .brand h1 { font-size: 1.1rem; letter-spacing: 0.02em; }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .pill {
+      font-size: 0.74rem; padding: 0.3rem 0.65rem; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    }
+    .pill strong { color: var(--c9-blue); }
+    .charity-link {
+      font-size: 0.78rem; padding: 0.38rem 0.8rem; border-radius: 8px;
+      text-decoration: none; color: #fff; font-weight: 600;
+      background: linear-gradient(135deg, #0ea5e9, var(--jb-violet));
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .charity-link:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    main {
+      max-width: 1280px; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem;
+      display: grid; grid-template-columns: 360px 1fr; gap: 1.25rem;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.1rem 1.2rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .card h2 {
+      font-size: 0.86rem; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 0.85rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stack { display: flex; flex-direction: column; gap: 1.15rem; }
+
+    .control-group { margin-bottom: 0.8rem; }
+    .control-label {
+      display: flex; justify-content: space-between; font-size: 0.83rem; margin-bottom: 0.25rem;
+    }
+    .control-label span.val { font-family: ui-monospace, SFMono-Regular, monospace; color: var(--c9-blue); font-weight: 600; }
+    input[type="range"] {
+      width: 100%; accent-color: var(--c9-blue); cursor: pointer;
+    }
+    select {
+      width: 100%; background: var(--panel-alt); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem;
+      font-size: 0.84rem;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 0.75rem; }
+    button {
+      border: 1px solid var(--border); background: var(--panel-alt); color: var(--text);
+      padding: 0.55rem 0.75rem; border-radius: 9px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--c9-blue); background: #19263c; }
+    button.primary {
+      background: linear-gradient(135deg, var(--c9-blue), #0284c7);
+      border: none; color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi {
+      background: var(--panel-alt); border: 1px solid var(--border);
+      border-radius: 11px; padding: 0.85rem 1rem;
+    }
+    .kpi .label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi .value { font-size: 1.6rem; font-weight: 800; margin-top: 0.15rem; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .kpi .sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .prob-bar-wrap {
+      height: 14px; border-radius: 999px; overflow: hidden;
+      background: var(--red); margin: 0.85rem 0 0.4rem;
+      border: 1px solid var(--border);
+    }
+    .prob-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #0284c7, var(--c9-blue));
+      transition: width 0.25s ease;
+    }
+
+    .callout {
+      background: linear-gradient(135deg, rgba(0, 174, 239, 0.12), rgba(123, 97, 255, 0.12));
+      border: 1px solid rgba(0, 174, 239, 0.4);
+      border-radius: 10px; padding: 0.85rem 1rem; font-size: 0.9rem;
+    }
+    .callout strong { color: var(--c9-blue); }
+
+    canvas {
+      width: 100%; height: 220px; display: block;
+      background: #0b111d; border-radius: 10px; border: 1px solid var(--border);
+    }
+
+    .attr-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .attr-row { display: grid; grid-template-columns: 118px 1fr 64px; align-items: center; gap: 0.65rem; font-size: 0.8rem; }
+    .attr-track { height: 10px; background: #0b111d; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+    .attr-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+
+    .sql-box {
+      background: #070b12; border: 1px solid var(--border); border-radius: 9px;
+      padding: 0.75rem 0.9rem; font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.76rem; color: #9cdcfe; overflow-x: auto; margin-bottom: 0.8rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 0.48rem 0.55rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.73rem; text-transform: uppercase; }
+    td.num { font-family: ui-monospace, SFMono-Regular, monospace; }
+    footer {
+      text-align: center; padding: 1.25rem; color: var(--muted); font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--c9-blue); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">SD</div>
+      <div>
+        <h1>SkyDraftDB — Esports Telemetry &amp; AI War-Room</h1>
+        <p>Cloud9 &times; JetBrains: Sky's The Limit Hackathon 2026 &middot; Databases &middot; Gaming &middot; ML/AI</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="pill">Engine: <strong>SQLite + Online Logit</strong></span>
+      <span class="pill" id="tickCountPill">Ticks Stored: <strong>0</strong></span>
+      <a class="charity-link" href="https://opencollective.com/opensource" target="_blank" rel="noopener noreferrer">
+        Support Open Source Charity &rarr;
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stack">
+      <div class="card">
+        <h2>Draft Composition <span>Synergy</span></h2>
+        <div class="control-group">
+          <div class="control-label"><span>Blue (Cloud9) Comp Preset</span></div>
+          <select id="blueComp">
+            <option value="0.32">Balanced Engage (Vanguard/Ctrl/Marksman/Mage/Ench)</option>
+            <option value="0.18">Scaling Teamfight (Bruiser/Ctrl/Marksman/Mage/Sent)</option>
+            <option value="-0.15">High-Risk Pick (Assassin/Assassin/Bruiser/Marksman/Sent)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Match Minute</span><span class="val" id="vMinute">18 min</span></div>
+          <input type="range" id="minute" min="1" max="45" step="1" value="18" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Gold / Econ Diff (k)</span><span class="val" id="vGold">+2.4k</span></div>
+          <input type="range" id="gold" min="-10" max="10" step="0.2" value="2.4" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Major Objectives Diff</span><span class="val" id="vObj">+2</span></div>
+          <input type="range" id="obj" min="-6" max="6" step="1" value="2" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Eliminations Diff</span><span class="val" id="vKills">+4</span></div>
+          <input type="range" id="kills" min="-15" max="15" step="1" value="4" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Vision Score Diff</span><span class="val" id="vVision">+9</span></div>
+          <input type="range" id="vision" min="-25" max="25" step="1" value="9" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>3-Min Momentum Swing</span><span class="val" id="vMom">+1.8</span></div>
+          <input type="range" id="momentum" min="-5" max="5" step="0.2" value="1.8" />
+        </div>
+        <div class="btn-row">
+          <button class="primary" id="btnLogTick">Ingest Tick to DB</button>
+          <button id="btnSimNext">Simulate +3 Min</button>
+          <button id="btnComeback">Load Comeback</button>
+          <button id="btnReset">Reset Match</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Feature Attributions <span>Logit Drivers</span></h2>
+        <div class="attr-list" id="attrList"></div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <div class="card">
+        <h2>Real-Time Win Probability <span id="confBadge">HIGH</span></h2>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">Blue (Cloud9) Win %</div>
+            <div class="value" id="blueProb" style="color: var(--c9-blue);">--%</div>
+            <div class="sub" id="logitSub">Logit: 0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Red (Opponent) Win %</div>
+            <div class="value" id="redProb" style="color: var(--red);">--%</div>
+            <div class="sub">Inverse Sigmoid</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Biggest Swing</div>
+            <div class="value" id="swingVal" style="color: var(--green);">--</div>
+            <div class="sub" id="swingMin">Awaiting 2+ ticks</div>
+          </div>
+        </div>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar-fill" id="probBar" style="width: 50%;"></div>
+        </div>
+        <div class="callout" id="aiCallout">
+          <strong>AI Tactical Call:</strong> Loading live recommendation...
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Win-Probability Telemetry Curve <span>Canvas</span></h2>
+        <canvas id="chart" width="840" height="220"></canvas>
+      </div>
+
+      <div class="card">
+        <h2>SQLite Telemetry Query Inspector <span>telemetry_ticks</span></h2>
+        <div class="sql-box" id="sqlPreview">
+SELECT minute, gold_diff, objective_diff, kill_diff, win_prob_blue,
+       ROUND(win_prob_blue - LAG(win_prob_blue) OVER (ORDER BY minute), 4) AS swing
+FROM telemetry_ticks WHERE match_id = 'C9-JB-2026-LIVE' ORDER BY minute DESC LIMIT 6;
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Min</th>
+              <th>Gold Diff</th>
+              <th>Obj Diff</th>
+              <th>Kills</th>
+              <th>Blue Win %</th>
+              <th>Swing</th>
+            </tr>
+          </thead>
+          <tbody id="tickTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Open-source MVP built for <strong>Cloud9 &times; JetBrains: Sky's The Limit Hackathon 2026</strong>.
+    Give back to open-source maintainers via
+    <a href="https://opencollective.com/opensource" target="_blank" rel="noopener noreferrer">Open Collective Open Source</a>.
+  </footer>
+
+  <script>
+    const WEIGHTS = {
+      gold_diff: 0.34,
+      objective_diff: 0.42,
+      kill_diff: 0.11,
+      vision_diff: 0.04,
+      momentum: 0.28,
+      synergy_diff: 0.55
+    };
+
+    const LABELS = {
+      gold_diff: "Gold / Econ",
+      objective_diff: "Objectives",
+      kill_diff: "Eliminations",
+      vision_diff: "Vision Control",
+      momentum: "Momentum",
+      synergy_diff: "Draft Synergy"
+    };
+
+    let ticks = [];
+
+    function sigmoid(x) {
+      return x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
+    }
+
+    function readInputs() {
+      return {
+        minute: Number(document.getElementById("minute").value),
+        gold_diff: Number(document.getElementById("gold").value),
+        objective_diff: Number(document.getElementById("obj").value),
+        kill_diff: Number(document.getElementById("kills").value),
+        vision_diff: Number(document.getElementById("vision").value),
+        momentum: Number(document.getElementById("momentum").value),
+        synergy_diff: Number(document.getElementById("blueComp").value)
+      };
+    }
+
+    function predict(snap) {
+      const timeScale = 1 + Math.min(Math.max(snap.minute, 0), 45) / 90;
+      const feats = {
+        gold_diff: snap.gold_diff * timeScale,
+        objective_diff: snap.objective_diff,
+        kill_diff: snap.kill_diff,
+        vision_diff: snap.vision_diff / 10,
+        momentum: snap.momentum,
+        synergy_diff: snap.synergy_diff
+      };
+      const attributions = {};
+      let logit = 0;
+      for (const k of Object.keys(WEIGHTS)) {
+        const contrib = WEIGHTS[k] * feats[k];
+        attributions[k] = Number(contrib.toFixed(4));
+        logit += contrib;
+      }
+      const probBlue = sigmoid(logit);
+      const dist = Math.abs(probBlue - 0.5);
+      const confidence = dist >= 0.3 ? "HIGH" : dist >= 0.14 ? "MEDIUM" : "CONTESTED";
+
+      let weakest = "gold_diff";
+      for (const k of Object.keys(attributions)) {
+        if (attributions[k] < attributions[weakest]) weakest = k;
+      }
+      let rec = "BALANCED STATE: Play around draft win condition and track enemy cooldowns.";
+      if (probBlue >= 0.68) {
+        rec = snap.objective_diff >= 1
+          ? "CONVERT LEAD: Force Baron/major objective with vision choke."
+          : "PRESS ADVANTAGE: Group mid-to-side and deny enemy economy.";
+      } else if (probBlue <= 0.35) {
+        rec = weakest === "vision_diff" || attributions[weakest] < -0.5
+          ? "STABILIZE: Reclaim defensive vision and trade cross-map waves."
+          : "COMEBACK CALL: Avoid 5v5; hunt isolated picks and stall for scaling.";
+      } else if (weakest === "objective_diff") {
+        rec = "CONTEST OBJECTIVE: Prioritize next neutral spawn setup 45s early.";
+      } else if (weakest === "gold_diff") {
+        rec = "ECON DISCIPLINE: Sync side-lane farm and avoid low-percentage skirmishes.";
+      } else if (weakest === "momentum") {
+        rec = "RESET TEMPO: Disengage, spend banked gold, and reset lane states.";
+      }
+      return { probBlue, probRed: 1 - probBlue, logit, attributions, confidence, rec };
+    }
+
+    function fmtSign(n, suffix = "") {
+      return (n >= 0 ? "+" : "") + n.toFixed(1) + suffix;
+    }
+
+    function renderLive() {
+      const snap = readInputs();
+      document.getElementById("vMinute").textContent = `${snap.minute} min`;
+      document.getElementById("vGold").textContent = fmtSign(snap.gold_diff, "k");
+      document.getElementById("vObj").textContent = (snap.objective_diff >= 0 ? "+" : "") + snap.objective_diff;
+      document.getElementById("vKills").textContent = (snap.kill_diff >= 0 ? "+" : "") + snap.kill_diff;
+      document.getElementById("vVision").textContent = (snap.vision_diff >= 0 ? "+" : "") + snap.vision_diff;
+      document.getElementById("vMom").textContent = fmtSign(snap.momentum);
+
+      const res = predict(snap);
+      document.getElementById("blueProb").textContent = (res.probBlue * 100).toFixed(1) + "%";
+      document.getElementById("redProb").textContent = (res.probRed * 100).toFixed(1) + "%";
+      document.getElementById("logitSub").textContent = `Logit: ${res.logit.toFixed(2)}`;
+      document.getElementById("confBadge").textContent = res.confidence;
+      document.getElementById("probBar").style.width = `${(res.probBlue * 100).toFixed(1)}%`;
+      document.getElementById("aiCallout").innerHTML = `<strong>AI Tactical Call:</strong> ${res.rec}`;
+
+      const attrList = document.getElementById("attrList");
+      attrList.innerHTML = "";
+      for (const [k, v] of Object.entries(res.attributions)) {
+        const pct = Math.min(Math.abs(v) / 2.5, 1) * 100;
+        const color = v >= 0 ? "var(--c9-blue)" : "var(--red)";
+        const row = document.createElement("div");
+        row.className = "attr-row";
+        row.innerHTML = `
+          <span>${LABELS[k]}</span>
+          <div class="attr-track"><div class="attr-fill" style="width:${pct.toFixed(1)}%;background:${color};"></div></div>
+          <span class="num" style="text-align:right;color:${color};">${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>
+        `;
+        attrList.appendChild(row);
+      }
+    }
+
+    function renderDB() {
+      document.getElementById("tickCountPill").innerHTML = `Ticks Stored: <strong>${ticks.length}</strong>`;
+      const tbody = document.getElementById("tickTable");
+      tbody.innerHTML = "";
+
+      let bestSwing = null;
+      const enriched = ticks.map((t, idx) => {
+        const delta = idx === 0 ? null : t.probBlue - ticks[idx - 1].probBlue;
+        if (delta !== null && (!bestSwing || Math.abs(delta) > Math.abs(bestSwing.delta))) {
+          bestSwing = { minute: t.minute, delta };
+        }
+        return { ...t, delta };
+      });
+
+      if (bestSwing) {
+        const sign = bestSwing.delta >= 0 ? "+" : "";
+        document.getElementById("swingVal").textContent = `${sign}${(bestSwing.delta * 100).toFixed(1)}%`;
+        document.getElementById("swingVal").style.color = bestSwing.delta >= 0 ? "var(--green)" : "var(--red)";
+        document.getElementById("swingMin").textContent = `Turning point at ${bestSwing.minute}m`;
+      } else {
+        document.getElementById("swingVal").textContent = "--";
+        document.getElementById("swingMin").textContent = "Awaiting 2+ ticks";
+      }
+
+      enriched.slice().reverse().slice(0, 6).forEach((row) => {
+        const tr = document.createElement("tr");
+        const swingStr = row.delta === null ? "—" : `${row.delta >= 0 ? "+" : ""}${(row.delta * 100).toFixed(1)}%`;
+        tr.innerHTML = `
+          <td class="num">${row.minute}m</td>
+          <td class="num">${fmtSign(row.gold_diff, "k")}</td>
+          <td class="num">${row.objective_diff >= 0 ? "+" : ""}${row.objective_diff}</td>
+          <td class="num">${row.kill_diff >= 0 ? "+" : ""}${row.kill_diff}</td>
+          <td class="num" style="color:var(--c9-blue);font-weight:700;">${(row.probBlue * 100).toFixed(1)}%</td>
+          <td class="num" style="color:${row.delta === null ? "var(--muted)" : row.delta >= 0 ? "var(--green)" : "var(--red)"};">${swingStr}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      drawChart();
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // 50% equilibrium line
+      ctx.strokeStyle = "#2b3a55";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(40, h / 2);
+      ctx.lineTo(w - 20, h / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#8ea1bf";
+      ctx.font = "12px ui-monospace, monospace";
+      ctx.fillText("100%", 6, 18);
+      ctx.fillText("50%", 12, h / 2 + 4);
+      ctx.fillText("0%", 18, h - 10);
+
+      if (ticks.length === 0) return;
+
+      const padL = 46, padR = 24, padT = 18, padB = 22;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const minM = ticks[0].minute;
+      const maxM = Math.max(ticks[ticks.length - 1].minute, minM + 5);
+
+      const pts = ticks.map((t) => ({
+        x: padL + ((t.minute - minM) / (maxM - minM)) * plotW,
+        y: padT + (1 - t.probBlue) * plotH,
+        m: t.minute,
+        p: t.probBlue
+      }));
+
+      // Area fill
+      const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+      grad.addColorStop(0, "rgba(0, 174, 239, 0.32)");
+      grad.addColorStop(1, "rgba(123, 97, 255, 0.02)");
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, h - padB);
+      pts.forEach((p) => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(pts[pts.length - 1].x, h - padB);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Line
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.strokeStyle = "#00aeef";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Points
+      pts.forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = "#00aeef";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    function ingestCurrent() {
+      const snap = readInputs();
+      const res = predict(snap);
+      ticks.push({ ...snap, probBlue: res.probBlue });
+      ticks.sort((a, b) => a.minute - b.minute);
+      renderDB();
+    }
+
+    function loadPresetComeback() {
+      ticks = [];
+      const seq = [
+        { minute: 5, gold_diff: 0.4, objective_diff: 0, kill_diff: 1, vision_diff: 3, momentum: 0.4, synergy_diff: 0.32 },
+        { minute: 12, gold_diff: -2.4, objective_diff: -2, kill_diff: -4, vision_diff: -6, momentum: -2.2, synergy_diff: 0.32 },
+        { minute: 18, gold_diff: -0.6, objective_diff: -1, kill_diff: -1, vision_diff: 2, momentum: 0.8, synergy_diff: 0.32 },
+        { minute: 24, gold_diff: 3.2, objective_diff: 2, kill_diff: 5, vision_diff: 11, momentum: 2.6, synergy_diff: 0.32 },
+        { minute: 30, gold_diff: 6.0, objective_diff: 4, kill_diff: 9, vision_diff: 17, momentum: 3.2, synergy_diff: 0.32 }
+      ];
+      seq.forEach((s) => ticks.push({ ...s, probBlue: predict(s).probBlue }));
+      const last = seq[seq.length - 1];
+      document.getElementById("minute").value = last.minute;
+      document.getElementById("gold").value = last.gold_diff;
+      document.getElementById("obj").value = last.objective_diff;
+      document.getElementById("kills").value = last.kill_diff;
+      document.getElementById("vision").value = last.vision_diff;
+      document.getElementById("momentum").value = last.momentum;
+      renderLive();
+      renderDB();
+    }
+
+    ["minute", "gold", "obj", "kills", "vision", "momentum", "blueComp"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderLive);
+    });
+
+    document.getElementById("btnLogTick").addEventListener("click", ingestCurrent);
+    document.getElementById("btnSimNext").addEventListener("click", () => {
+      const mEl = document.getElementById("minute");
+      const gEl = document.getElementById("gold");
+      const kEl = document.getElementById("kills");
+      const momEl = document.getElementById("momentum");
+      mEl.value = Math.min(45, Number(mEl.value) + 3);
+      const swing = (Math.random() - 0.42) * 2.4;
+      gEl.value = Math.max(-10, Math.min(10, Number(gEl.value) + swing)).toFixed(1);
+      kEl.value = Math.max(-15, Math.min(15, Math.round(Number(kEl.value) + swing * 1.4)));
+      momEl.value = Math.max(-5, Math.min(5, swing * 1.3)).toFixed(1);
+      renderLive();
+      ingestCurrent();
+    });
+    document.getElementById("btnComeback").addEventListener("click", loadPresetComeback);
+    document.getElementById("btnReset").addEventListener("click", () => {
+      ticks = [];
+      renderDB();
+    });
+
+    loadPresetComeback();
+  </script>
+</body>
+</html>
